@@ -1,0 +1,68 @@
+
+name: Build KA Music APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'KA-Music-Android-Project-v1.0.zip'
+      - '.github/workflows/build-ka-music.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Unpack KA Music ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP="KA-Music-Android-Project-v1.0.zip"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "ERROR: ZIP archive not found!"
+            exit 1
+          fi
+
+          mkdir -p source
+          unzip -q "$ZIP" -d source
+
+          test -f source/settings.gradle
+          test -f source/app/build.gradle
+
+          echo "KA Music successfully unpacked!"
+
+      - name: Build APK
+        working-directory: source
+        run: gradle assembleDebug
+
+      - name: Upload KA Music APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KA-Music-APK
+          path: source/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
